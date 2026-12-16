@@ -5,73 +5,96 @@ import * as transactionService from '../services/transactionsService.js';
 export const createTransaction = async (req, res, next) => {
     try {
         const validation = schemas.createTransactionBodySchema.safeParse(req.body);
-        if (!validation.success) return res.status(400).json({ status: "error", errors: validation.error.format() });
+        if (!validation.success) {
+            return res.status(400).json({ code: 'VALIDATION_ERROR', message: 'Validation failed', details: validation.error.errors });
+        }
 
         const result = await transactionService.createTransaction(validation.data);
         res.status(201).json(result);
-    } catch (error) { next(error); }
+    } catch (error) {
+        next(error);
+    }
 };
-
 
 //[POST]createInternalTransfer
 export const createInternalTransfer = async (req, res, next) => {
     try {
         const validation = schemas.createInternalTransferBodySchema.safeParse(req.body);
-        if (!validation.success) return res.status(400).json({ status: "error", errors: validation.error.format() });
+        if (!validation.success) {
+            return res.status(400).json({ code: 'VALIDATION_ERROR', message: 'Validation failed', details: validation.error.errors });
+        }
 
         if (validation.data.fromAccountId === validation.data.toAccountId) {
-            return res.status(400).json({ status: "error", message: "Nelze poslat peníze na stejný účet." });
+            return res.status(400).json({
+                code: 'SAME_ACCOUNT',
+                message: 'Nelze poslat peníze na stejný účet.'
+            });
         }
 
         const result = await transactionService.createInternalTransfer(validation.data);
-        res.status(201).json({ status: "success", data: result });
-    } catch (error) { next(error); }
+        res.status(201).json(result);
+    } catch (error) {
+        next(error);
+    }
 };
-
 
 //[GET]getTransactionById
 export const getTransactionById = async (req, res, next) => {
     try {
         const validation = schemas.getTransactionByIdSchema.safeParse(req.query);
-        if (!validation.success) return res.status(400).json({ status: "error", errors: validation.error.format() });
+        if (!validation.success) {
+            return res.status(400).json({ code: 'VALIDATION_ERROR', message: 'Validation failed', details: validation.error.errors });
+        }
 
         const result = await transactionService.getTransactionById(validation.data.transactionId);
+        if (!result) {
+            return res.status(404).json({ code: 'NOT_FOUND', message: 'Transaction not found' });
+        }
         res.status(200).json(result);
-    } catch (error) { next(error); }
+    } catch (error) {
+        next(error);
+    }
 };
-
 
 //[GET]listTransactions
 export const listTransactions = async (req, res, next) => {
     try {
         const validation = schemas.listTransactionsSchema.safeParse(req.query);
-        // použijeme defaulty ze schématu, kdyby validace selhala
-        const filters = validation.success ? validation.data : { page: 1, pageSize: 50 };
+        if (!validation.success) {
+            return res.status(400).json({ code: 'VALIDATION_ERROR', message: 'Validation failed', details: validation.error.errors });
+        }
 
-        const result = await transactionService.listTransactions(filters);
+        const result = await transactionService.listTransactions(validation.data);
         res.status(200).json(result);
-    } catch (error) { next(error); }
+    } catch (error) {
+        next(error);
+    }
 };
-
 
 //[POST]refundTransaction
 export const refundTransaction = async (req, res, next) => {
     try {
         const validation = schemas.refundTransactionSchema.safeParse(req.body);
-        if (!validation.success) return res.status(400).json({ status: "error", errors: validation.error.format() });
+        if (!validation.success) {
+            return res.status(400).json({ code: 'VALIDATION_ERROR', message: 'Validation failed', details: validation.error.errors });
+        }
 
-        const result = await transactionService.refundTransaction(validation.data.transactionId, validation.data.note);
-        res.status(200).json({ status: "success", data: result });
-    } catch (error) { next(error); }
+        const result = await transactionService.refundTransaction(
+            validation.data.transactionId,
+            validation.data.note
+        );
+        res.status(200).json(result);
+    } catch (error) {
+        next(error);
+    }
 };
-
 
 //[POST]generateStatement
 export const generateStatement = async (req, res, next) => {
     try {
         const validation = schemas.generateStatementSchema.safeParse(req.body);
         if (!validation.success) {
-            return res.status(400).json({ status: "error", errors: validation.error.format() });
+            return res.status(400).json({ code: 'VALIDATION_ERROR', message: 'Validation failed', details: validation.error.errors });
         }
 
         const result = await transactionService.generateStatement(validation.data);
@@ -81,14 +104,12 @@ export const generateStatement = async (req, res, next) => {
     }
 };
 
-
 //[GET]getPending
 export const getPending = async (req, res, next) => {
     try {
         const validation = schemas.getPendingTransactionsSchema.safeParse(req.query);
-
         if (!validation.success) {
-            return res.status(400).json({ status: "error", errors: validation.error.format() });
+            return res.status(400).json({ code: 'VALIDATION_ERROR', message: 'Validation failed', details: validation.error.errors });
         }
 
         const result = await transactionService.getPendingTransactions(validation.data.accountId);
@@ -98,13 +119,12 @@ export const getPending = async (req, res, next) => {
     }
 };
 
-
 //[POST]cancelPending
 export const cancelPending = async (req, res, next) => {
     try {
         const validation = schemas.cancelPendingSchema.safeParse(req.body);
         if (!validation.success) {
-            return res.status(400).json({ status: "error", errors: validation.error.format() });
+            return res.status(400).json({ code: 'VALIDATION_ERROR', message: 'Validation failed', details: validation.error.errors });
         }
 
         const result = await transactionService.cancelPending(validation.data.transactionId);
